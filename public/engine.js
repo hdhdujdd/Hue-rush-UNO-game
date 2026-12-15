@@ -9,9 +9,9 @@
     const defN = ['Ari', 'Kai', 'Mira', 'Dev'], names = defN.slice();
     const seats = [0, 1, 2, 3].map(() => ({ h: 0, c: 0, afk: 0, pid: '' }));
     const G = { score: (o.score || [0, 0]).slice(), dealer: o.dealer == null ? 2 : o.dealer, hands: [[], [], [], []], trick: [], pts: [0, 0], bid: 0, bidder: -1, trump: null, revealed: false, askedBy: -1, turn: -1, msg: '', last: null, end: null };
-    let ph = 'lobby', dead = false, pend = null, pt = 0, nextRes = null;
+    let hostPid = '', ph = 'lobby', dead = false, pend = null, pt = 0, nextRes = null;
     const sleep = ms => new Promise((r, j) => setTimeout(() => dead ? j(0) : r(), ms));
-    const hostSeat = () => seats.findIndex(s => s.h && s.c);
+    const hostSeat = () => { const hi = seats.findIndex(s => s.h && s.pid === hostPid); if (hi >= 0) return seats[hi].c ? hi : -1; return seats.findIndex(s => s.h && s.c); };
     function snap(i) {
       return { t: 'state', me: i, nm: names, hu: seats.map(x => x.h ? (x.c ? 2 : 1) : 0), ph, host: hostSeat(), solo: !!o.solo, auto: o.auto || 0,
         bid: G.bid, bidder: G.bidder, rev: G.revealed ? G.trump : null, sec: G.bidder === i ? G.trump : null, pts: G.pts, score: G.score, dealer: G.dealer,
@@ -22,22 +22,32 @@
     const bcast = m => { for (let i = 0; i < 4; i++) if (seats[i].h && seats[i].c) out(i, m); };
     const msg = t => { G.msg = t; push(); };
     const turn = p => { G.turn = p; push(); };
-    function claim(pid, name, host) {
+    function claim(pid, name, host, pref) {
       let i = seats.findIndex(s => s.h && s.pid === pid);
       if (i < 0) {
-        i = host && !seats[0].h ? 0 : [2, 1, 3, 0].find(j => !seats[j].h);
+        pref = pref == null ? -1 : +pref;
+        i = pref >= 0 && pref < 4 && !seats[pref].h ? pref : host && !seats[0].h ? 0 : [2, 1, 3, 0].find(j => !seats[j].h);
         if (i === undefined) return -1;
         seats[i] = { h: 1, c: 0, afk: 0, pid }; names[i] = clean(name);
       } else if (name) names[i] = clean(name);
+      if (host && !hostPid) hostPid = pid;
       return i;
     }
+    const hasPid = pid => seats.some(s => s.h && s.pid === pid);
+    const pidOf = i => (seats[i] && seats[i].h) ? seats[i].pid : '';
+    function move(i, to) {
+      to = +to; if (ph !== 'lobby' || !(to >= 0 && to < 4) || to === i || seats[to].h || !seats[i].h) return false;
+      seats[to] = seats[i]; names[to] = names[i]; seats[i] = { h: 0, c: 0, afk: 0, pid: '' }; names[i] = defN[i]; push(); return true;
+    }
+    function kick(i) { const p = pidOf(i); if (p) leave(i); return p; }
+    function info() { const hs = hostSeat(), f = hs >= 0 ? hs : seats.findIndex(x => x.h); return { ph, hu: seats.map(x => x.h ? (x.c ? 2 : 1) : 0), names: names.slice(), host: f >= 0 ? names[f] : '' }; }
     function conn(i, c) {
       const s = seats[i]; if (!s.h) return;
       s.c = c ? 1 : 0; if (c) s.afk = 0;
       if (pend && pend.p === i) { clearTimeout(pend.t); const q = pend; q.t = setTimeout(() => q.done(null), c ? 60000 : 20000); }
       push();
     }
-    function leave(i) { seats[i] = { h: 0, c: 0, afk: 0, pid: '' }; names[i] = defN[i]; if (pend && pend.p === i) pend.done(null); push(); }
+    function leave(i) { if (seats[i].pid === hostPid) hostPid = ''; seats[i] = { h: 0, c: 0, afk: 0, pid: '' }; names[i] = defN[i]; if (pend && pend.p === i) pend.done(null); push(); }
     function msgIn(i, m) {
       if (!m || typeof m !== 'object' || !seats[i].h) return;
       if (m.t === 'act') { if (pend && pend.p === i && pend.d.k === m.k) pend.done(m.v); }
@@ -153,7 +163,7 @@
       if (over >= 0) G.score = [0, 0];
     }
     function begin() { if (ph !== 'lobby') return; ph = 'play'; (async () => { try { while (!dead) await newHand(); } catch (e) { } })(); push(); }
-    return { claim, conn, msgIn, begin, snap, stop() { dead = true; if (pend) pend.done(null); } };
+    return { claim, conn, msgIn, begin, snap, hasPid, pidOf, move, kick, info, hostSeat, touch: push, stop() { dead = true; if (pend) pend.done(null); } };
   }
   g.T29 = { makeTable, clean };
 })(globalThis);

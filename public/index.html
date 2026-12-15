@@ -54,9 +54,10 @@ button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
 button.pri{background:var(--brass);color:#1a1405}
 input,select{font:14px system-ui,sans-serif;padding:9px 10px;border-radius:10px;border:1px solid rgba(216,180,106,.5);background:#0c1822;color:#eaf0f2;min-width:0}
-#modal{position:fixed;left:0;right:0;top:52px;bottom:calc(var(--cw)*1.42 + 70px);display:none;align-items:center;justify-content:center;z-index:5;padding:10px}
+#modal{position:fixed;left:0;right:0;top:52px;bottom:calc(var(--cw)*1.42 + 70px);display:none;z-index:5;padding:10px;overflow:auto;overscroll-behavior:contain}
 #modal.on{display:flex}
-.panel{background:rgba(8,18,28,.96);border:1px solid var(--brass);border-radius:18px;padding:18px 20px;text-align:center;max-width:400px;max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6);font-family:system-ui,sans-serif;font-size:14px;line-height:1.5}
+.panel{margin:auto}.panel.wide{width:100%;max-width:520px}
+.panel{background:rgba(8,18,28,.96);border:1px solid var(--brass);border-radius:18px;padding:18px 20px;text-align:center;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.6);font-family:system-ui,sans-serif;font-size:14px;line-height:1.5}
 .panel h2{font:700 22px Georgia,serif;margin-bottom:6px;color:var(--brass)}
 .panel p{margin:4px 0;opacity:.9}
 .code{font:700 34px/1.1 Georgia,serif;letter-spacing:.2em;color:#fff;margin:6px 0}
@@ -75,14 +76,28 @@ input,select{font:14px system-ui,sans-serif;padding:9px 10px;border-radius:10px;
 .cin{display:flex;gap:4px;margin-top:6px}.cin input{flex:1}.cin button{margin:0;padding:8px 12px}
 .rec{background:#e5484d!important;animation:pl 1s infinite}
 @keyframes pl{50%{opacity:.6}}
+
+.sec{border-top:1px solid rgba(216,180,106,.25);margin-top:10px;padding-top:8px;text-align:left}.sec>b{color:var(--brass)}
+.tl{max-height:190px;overflow:auto;margin:6px 0;display:flex;flex-direction:column;gap:6px}
+.tb{display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(255,255,255,.06);border-radius:12px;padding:6px 10px;text-align:left}.tb button{margin:0;padding:7px 12px}
+.gl{height:150px;overflow:auto;background:rgba(0,0,0,.25);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:3px;font-size:13px;text-align:left}
+.gl div{overflow-wrap:anywhere}.gl b{color:var(--brass)}.gl button{padding:1px 8px;margin:0 0 0 6px;font-size:12px}
+.sec .cin{margin-top:6px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.teams>div{background:rgba(255,255,255,.05);border-radius:12px;padding:6px}.seatb{display:block;width:100%;margin:4px 0;font-size:13px}
+.smap{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-areas:". t ." "l c r" ". b .";gap:6px;margin:10px 0}
+.sp{background:rgba(255,255,255,.07);border-radius:12px;padding:6px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:64px;justify-content:center}
+.sp button{margin:0;padding:4px 8px;font-size:12px}.sn{font:700 14px Georgia,serif}
+.sp.t{grid-area:t}.sp.l{grid-area:l}.sp.r{grid-area:r}.sp.b{grid-area:b;box-shadow:0 0 0 1px var(--brass)}.sp.c{grid-area:c;background:none;border:1px dashed rgba(216,180,106,.35);color:var(--brass);justify-content:center}
+.opt{display:flex;align-items:center;gap:8px;text-align:left;margin:4px 0}.opt input{width:18px;height:18px;padding:0}
+.rq{display:flex;justify-content:space-between;align-items:center;gap:6px;background:rgba(216,180,106,.15);border-radius:10px;padding:4px 8px;margin:4px 0}.rq button{margin:0;padding:4px 10px;font-size:12px}
 @media(prefers-reduced-motion:reduce){.fly,.deal,.rec{animation:none}}
 </style>
 </head>
 <body>
 <div id="net"><span id="nt"></span><button id="nb">Menu</button></div>
 <div id="app">
-<header><div class="chip" id="cs"></div><div class="chip" id="cb"></div><div class="chip" id="ct"></div><div class="chip" id="cp"></div>
-<div class="bar"><button id="bh">Home</button><button id="br">Replay</button><button id="bc" hidden>Chat<i id="bd" hidden></i></button><button id="bv" hidden>Voice off</button><button id="bm">Sound on</button><button id="bl">Rules</button></div></header>
+<header id="hdr"><div class="chip" id="cs"></div><div class="chip" id="cb"></div><div class="chip" id="ct"></div><div class="chip" id="cp"></div>
+<div class="bar"><button id="bh">Home</button><button id="br">Replay</button><button id="bc" hidden>Chat<i id="bd" hidden></i></button><button id="bv" hidden>Voice off</button><button id="bq" hidden>Requests</button><button id="bm">Sound on</button><button id="bl">Rules</button></div></header>
 <main>
 <div class="seat" id="p2"><div class="nm" id="nm2"></div><div class="fan" id="f2"></div></div>
 <div class="seat v" id="p1"><div class="nm" id="nm1"></div><div class="fan" id="f1"></div></div>
@@ -101,24 +116,33 @@ const $=i=>document.getElementById(i),team=p=>p%2,sv=s=>`<span style="color:${SC
 const enc=c=>c.s+c.r,dec=x=>({s:x[0],r:x.slice(1)}),clean=T29.clean;
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let PID=ls.get('t29pid');if(!PID){PID='p'+Math.random().toString(36).slice(2,12)+Date.now().toString(36);ls.set('t29pid',PID)}
-let NAME=ls.get('t29n')||'',S=null,ME=0,NAMES=['','','',''],MODE='home',NET=null,TB=null,CGEN=0,CODE='',MUTE=false,lastMsg='',curAsk='',okSet=new Set(),lastEnd='',unread=0,hand=[],MK='';
+const WEB=/^https?:$/.test(location.protocol),wsBase=()=>WEB?`${location.protocol=='https:'?'wss:':'ws:'}//${location.host}`:(ls.get('t29host')||'');
+let NAME=ls.get('t29n')||'',S=null,ME=0,NAMES=['','','',''],MODE='home',NET=null,TB=null,LS=null,LSTAT='',CODE='',MUTE=false,lastMsg='',curAsk='',okSet=new Set(),lastEnd='',unread=0,hand=[],MK='',REQS=[],TABLES=[],GCHAT=[],ONL=0,handKey='',fanKey='',WD=0;
 const rel=p=>(p-ME+4)%4,abs=r=>(r+ME)%4;
 /* sound */
 let AC;function tn(f,d,t=0,ty='sine',v=.12){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+t;o.type=ty;o.frequency.setValueAtTime(f,s);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+d)}catch(e){}}
 const SN={play:()=>{tn(170,.09,0,'triangle',.25);tn(90,.1,.01,'sine',.2)},deal:()=>[0,.07,.14,.21].forEach(t=>tn(900,.04,t,'square',.04)),win:()=>[523,659,784].forEach((f,i)=>tn(f,.25,i*.09,'triangle')),lose:()=>tn(260,.18,0,'sine',.08),bid:()=>tn(660,.1),rev:()=>{tn(400,.3,0,'sawtooth',.06);tn(300,.3,.12,'sawtooth',.06)},ok:()=>[523,659,784,1047].forEach((f,i)=>tn(f,.3,i*.12,'triangle')),bad:()=>[330,262,196].forEach((f,i)=>tn(f,.3,i*.14,'sawtooth',.07)),chat:()=>tn(1200,.08,0,'sine',.08),turn:()=>tn(880,.06,0,'sine',.06)};
 const snd=k=>{if(!MUTE&&SN[k])SN[k]()};
-/* ui */
+/* ui helpers */
 function cardEl(c,cls=''){const d=document.createElement('div');d.className='card '+cls;d.dataset.r=c.r;d.style.setProperty('--sc',SC[c.s]);const t=`${c.r}<br>${SU[c.s]}`;d.innerHTML=`<i class="cr">${t}</i><b class="pip">${SU[c.s]}</b><u class="dots">${'●'.repeat(P[c.r]||0)}</u><i class="cr bt">${t}</i>`;return d}
 const backEl=()=>{const d=document.createElement('div');d.className='card back';return d};
-function modal(kind,html,setup){const m=$('modal');MK=kind;m.innerHTML=`<div class="panel">${html}</div>`;m.className='on';if(setup)setup(m)}
-function closeModal(kind){if(!kind||MK===kind){$('modal').className='';MK=''}}
+const FULL=new Set(['home','host','seat','lobby','conn','err']);
+function modal(kind,html,setup){const m=$('modal'),f=FULL.has(kind),prev=MK;MK=kind;
+  m.innerHTML=`<div class="panel${f?' wide':''}">${html}</div>`;
+  m.style.top=f?'0px':Math.round($('hdr').getBoundingClientRect().bottom)+'px';
+  m.style.bottom=f?'0px':Math.max(0,innerHeight-Math.round($('hand').getBoundingClientRect().top))+'px';
+  m.style.background=f?'rgba(8,20,28,.97)':'';m.className='on';if(prev!==kind)m.scrollTop=0;if(setup)setup(m)}
+function closeModal(kind){if(!kind||MK===kind){$('modal').className='';$('modal').innerHTML='';MK=''}}
 const btn=(m,id,f)=>{const e=m.querySelector('#'+id);if(e)e.onclick=f};
+const on=(m,sel,f)=>m.querySelectorAll(sel).forEach(e=>e.onclick=()=>f(e));
 function render(anim=false){
-  const h=$('hand');h.innerHTML='';
-  [...hand].sort((a,b)=>'SHCD'.indexOf(a.s)-'SHCD'.indexOf(b.s)||R.indexOf(a.r)-R.indexOf(b.r)).forEach((c,i)=>{
-    const e=cardEl(c,anim?'deal':'');if(anim)e.style.animationDelay=i*45+'ms';
-    if(okSet.size){const y=okSet.has(enc(c));e.classList.add(y?'ok':'dim');if(y)e.onclick=()=>playCard(c)}h.appendChild(e)});
-  for(let r=1;r<4;r++){const f=$('f'+r);f.innerHTML='';for(let i=0;i<(S?S.cnt[abs(r)]:0);i++)f.appendChild(backEl())}}
+  const key=hand.map(enc).join(',')+'|'+[...okSet].join(',');
+  if(anim||key!==handKey){handKey=key;const h=$('hand');h.innerHTML='';
+    [...hand].sort((a,b)=>'SHCD'.indexOf(a.s)-'SHCD'.indexOf(b.s)||R.indexOf(a.r)-R.indexOf(b.r)).forEach((c,i)=>{
+      const e=cardEl(c,anim?'deal':'');if(anim)e.style.animationDelay=i*45+'ms';
+      if(okSet.size){const y=okSet.has(enc(c));e.classList.add(y?'ok':'dim');if(y)e.onclick=()=>playCard(c)}h.appendChild(e)})}
+  const fk=[1,2,3].map(r=>S?S.cnt[abs(r)]:0).join(',')+':'+ME;
+  if(fk!==fanKey){fanKey=fk;for(let r=1;r<4;r++){const f=$('f'+r);f.innerHTML='';for(let i=0;i<(S?S.cnt[abs(r)]:0);i++)f.appendChild(backEl())}}}
 function hud(){if(!S){['cs','cb','ct','cp'].forEach(i=>$(i).textContent='');for(let r=1;r<4;r++)$('nm'+r).textContent='';return}
   const us=ME%2;
   $('cs').textContent=`Match · Us ${S.score[us]} : Them ${S.score[1-us]}`;
@@ -130,11 +154,16 @@ const DIR=[[0,150],[-150,0],[0,-150],[150,0]];
 function place(p,c){const r=rel(p),s=$('s'+r);s.innerHTML='';const e=cardEl(c,'fly');e.style.setProperty('--fx',DIR[r][0]+'px');e.style.setProperty('--fy',DIR[r][1]+'px');e.style.setProperty('--fr',(Math.random()*30-15)+'deg');s.appendChild(e);s.dataset.c=enc(c);snd('play')}
 function sweep(w){const r=rel(w);for(let i=0;i<4;i++){const e=$('s'+i).firstChild;if(!e)continue;e.classList.remove('fly');void e.offsetWidth;e.style.transition='all .45s ease-in';e.style.transform=`translate(${DIR[r][0]*1.6}px,${DIR[r][1]*1.6}px) scale(.5)`;e.style.opacity=0}snd(team(w)==ME%2?'win':'lose')}
 const clearTrick=()=>{for(let i=0;i<4;i++){$('s'+i).innerHTML='';$('s'+i).dataset.c=''}};
-/* messages from engine / server */
-function onMsg(m){if(m.t=='state')apply(m);else if(m.t=='fx'&&m.k=='sw')sweep(m.w);else if(m.t=='chat')chatIn(m);else if(m.t=='rtc')rtcIn(m.from,m.d||{});else if(m.t=='err')fatal(m.m)}
+/* messages from engine / table server */
+function onMsg(m){if(m.t=='state')apply(m);else if(m.t=='fx'&&m.k=='sw')sweep(m.w);else if(m.t=='chat')chatIn(m);else if(m.t=='rtc')rtcIn(m.from,m.d||{});
+  else if(m.t=='wait')modal('conn','<h2>Waiting for the host…</h2><p>The host must approve new players. Hang on.</p><button id="x">Cancel</button>',mm=>btn(mm,'x',goHome))}
 function apply(s){
-  const p=S;S=s;ME=s.me;NAMES=s.nm;
-  if(s.ph=='lobby'){lobby(s);hud();return}
+  clearTimeout(WD);const p=S;S=s;ME=s.me;NAMES=s.nm;
+  const rq=s.host===s.me?(s.reqs||[]):[];const rk=JSON.stringify(rq);
+  if(rk!==JSON.stringify(REQS)&&rq.length>REQS.length){snd('chat');$('msg').textContent='Someone wants to join your table.'}
+  REQS=rq;$('bq').hidden=!rq.length||s.ph=='lobby';$('bq').textContent=`Requests (${rq.length})`;
+  if(MK=='reqs')rq.length?reqsModal():closeModal('reqs');
+  if(s.ph=='lobby'){lobby(s);hud();render();return}
   if(MK=='lobby'||MK=='conn')closeModal();
   $('bc').hidden=MODE!='online';$('bv').hidden=!(MODE=='online'&&navigator.mediaDevices&&window.RTCPeerConnection);
   const nh=s.hand.map(dec),grew=!!p&&nh.length>hand.length&&nh.length%4==0;hand=nh;
@@ -146,7 +175,7 @@ function apply(s){
   render(grew);if(grew)snd('deal');hud();
   const ek=s.end?JSON.stringify(s.end):'';if(ek!==lastEnd){lastEnd=ek;if(s.end)showEnd(s);else closeModal('end')}
   chatOpts();voiceSync()}
-function send(m){if(NET)NET.send(m)}
+const send=m=>{if(NET)NET.send(m)};
 function playCard(c){if(!okSet.has(enc(c)))return;okSet=new Set();$('act').innerHTML='';curAsk='x';send({t:'act',k:'play',v:enc(c)});render()}
 function reply(k,v){curAsk='x';closeModal('prompt');send({t:'act',k,v})}
 function prompt(a){
@@ -162,24 +191,37 @@ const endHtml=(d,us)=>`<h2>${d.made?'Bid made':'Bid failed'}</h2><p>${team(d.bt)
 function showEnd(s){const e=s.end;snd(e.made==(team(e.bt)==ME%2)?'ok':'bad');
   if(MODE=='solo')ls.set('t29',{score:e.over>=0?[0,0]:e.score,dealer:s.dealer});
   modal('end',endHtml(e,ME%2)+`<div class="row"><button class="pri" id="nx">${s.solo?'Next hand':'Deal now'}</button><button id="hm">Home</button></div>${s.solo?'':'<p class="small">The next hand is dealt automatically.</p>'}`,m=>{btn(m,'nx',()=>{send({t:'next'});closeModal('end')});btn(m,'hm',goHome)})}
-/* lobby (online) */
+/* table lobby: seat map, host controls, join requests */
+const reqsHtml=l=>l.map(r=>`<div class="rq"><span>${r.n} wants to join</span><span><button class="pri adm" data-p="${r.p}" data-ok="1">Allow</button><button class="adm" data-p="${r.p}" data-ok="0">Decline</button></span></div>`).join('');
+const admWire=m=>on(m,'.adm',b=>send({t:'admit',p:b.dataset.p,ok:b.dataset.ok=='1'}));
+function reqsModal(){modal('reqs',`<h2>Join requests</h2>${reqsHtml(REQS)}<button id="x">Close</button>`,m=>{admWire(m);btn(m,'x',()=>closeModal('reqs'))})}
 function lobby(s){
-  const link=location.origin+location.pathname+'?t='+CODE,list=s.nm.map((n,i)=>`<p>${i+1}. ${n}${i===s.me?' (you)':''} ${s.hu[i]==2?'●':s.hu[i]==1?'⟳ reconnecting':'· computer'}</p>`).join('');
-  modal('lobby',`<h2>Your table</h2><div class="code">${CODE.toUpperCase()}</div><p>Share the code or link. Anyone can join, even after the game starts.</p><div class="row"><input readonly id="lk" value="${link}" aria-label="Invite link"><button id="cp2">${navigator.share?'Share':'Copy'}</button></div><div>${list}</div><div class="row">${s.host===s.me?'<button class="pri" id="go">Start game</button>':'<p>Waiting for the host to start…</p>'}<button id="bk">Leave</button></div><p class="small">Empty seats are played by the computer.</p>`,m=>{
+  const isH=s.host===s.me,cfg=s.cfg||{},link=WEB?location.origin+location.pathname+'?t='+CODE:'';
+  const cell=(p,cls,tag)=>{const hu=s.hu[p];let x=`<div class="sn">${s.nm[p]}${p===s.me?' (you)':''}</div><div class="small">${tag}${hu==2?' · online':hu==1?' · reconnecting':' · computer'}</div>`;
+    if(hu==0)x+=`<button class="sit" data-s="${p}">Sit here</button>`;else if(isH&&p!==s.me)x+=`<button class="kick" data-s="${p}">Remove</button>`;return `<div class="sp ${cls}">${x}</div>`};
+  const opts=isH?`<div class="sec"><b>Table settings</b><label class="opt"><input type="checkbox" id="o1" ${cfg.vis=='public'?'checked':''}>Show in the public table list</label><label class="opt"><input type="checkbox" id="o2" ${cfg.approve?'checked':''}>I approve each new player</label><label class="opt"><input type="checkbox" id="o3" ${cfg.locked?'checked':''}>Lock table (nobody new can join)</label></div>`:`<p class="small">${cfg.vis=='public'?'Public table':'Private table'}${cfg.approve?' · host approves players':''}${cfg.locked?' · locked':''}</p>`;
+  modal('lobby',`<h2>Table</h2><div class="code">${CODE.toUpperCase()}</div><p class="small">Share the code${link?' or link':''}. Pick your seat: you play with the player opposite you.</p>
+  ${link?`<div class="row"><input readonly id="lk" value="${link}" aria-label="Invite link"><button id="cp2">${navigator.share?'Share':'Copy'}</button></div>`:''}
+  <div class="smap">${cell(abs(2),'t','Partner')}${cell(abs(1),'l','Opponent')}<div class="sp c">Table</div>${cell(abs(3),'r','Opponent')}${cell(abs(0),'b','You')}</div>
+  ${REQS.length?`<div class="sec"><b>Join requests</b>${reqsHtml(REQS)}</div>`:''}${opts}
+  <div class="row">${isH?'<button class="pri" id="go">Start game</button>':'<p>Waiting for the host to start…</p>'}<button id="pg">Post code in global chat</button><button id="bk">Leave</button></div><p class="small">Empty seats are played by the computer.</p>`,m=>{
     btn(m,'cp2',async()=>{try{if(navigator.share)await navigator.share({title:'Twenty-Nine',text:'Join my card table: code '+CODE.toUpperCase(),url:link});else await navigator.clipboard.writeText(link);m.querySelector('#cp2').textContent='Copied'}catch(e){m.querySelector('#lk').select()}});
-    btn(m,'go',()=>send({t:'start'}));btn(m,'bk',goHome)})}
+    on(m,'.sit',b=>send({t:'sit',seat:+b.dataset.s}));on(m,'.kick',b=>send({t:'kick',seat:+b.dataset.s}));admWire(m);
+    ['o1','o2','o3'].forEach(i=>{const e=m.querySelector('#'+i);if(e)e.onchange=()=>send({t:'cfg',vis:m.querySelector('#o1').checked?'public':'private',approve:m.querySelector('#o2').checked,locked:m.querySelector('#o3').checked})});
+    btn(m,'go',()=>send({t:'start'}));btn(m,'pg',()=>{gsend(`Join my table: #${CODE.toUpperCase()} (${NAME||'a player'})`);m.querySelector('#pg').textContent='Posted'});btn(m,'bk',goHome)})}
+$('bq').onclick=()=>{if(!MK||MK=='info')reqsModal()};
 /* replay */
 function replay(){const L=S&&S.last;if(!L)return $('msg').textContent='No finished trick to replay yet.';if(MK&&MK!=='info')return;
   modal('info',`<h2>Last trick</h2><div class="rp" id="rp"></div><p id="rw">&nbsp;</p><button class="pri" id="x">Close</button>`,m=>{btn(m,'x',()=>closeModal('info'));(async()=>{for(const [p,c] of L.t){if(MK!=='info')return;const w=document.createElement('div');w.className='rpc';w.appendChild(cardEl(dec(c),'fly'));const sp=document.createElement('span');sp.textContent=NAMES[p];w.appendChild(sp);$('rp').appendChild(w);snd('play');await new Promise(r=>setTimeout(r,650))}
     if(MK==='info'){$('rw').textContent=`${NAMES[L.w]} won the trick (+${L.n})`;snd('win')}})()})}
-/* chat */
+/* table chat */
 function chatOpts(){if(MODE!='online'||!S)return;const s=$('cto'),cur=s.value;s.innerHTML='<option value="-1">Everyone</option>';for(let i=0;i<4;i++)if(i!==ME&&S.hu[i]){const o=document.createElement('option');o.value=i;o.textContent='Only '+NAMES[i];s.appendChild(o)}s.value=[...s.options].some(o=>o.value==cur)?cur:'-1'}
 function chatIn(m){const e=document.createElement('div'),pv=m.to>=0;if(pv)e.className='pv';e.textContent=`${m.n}${pv?(m.f===ME?' → '+(NAMES[m.to]||''):' (private)'):''}: ${m.text}`;$('cl').appendChild(e);$('cl').scrollTop=1e9;
   if(m.f!==ME){snd('chat');if(!$('chat').classList.contains('on')){unread++;$('bd').textContent=unread;$('bd').hidden=false}}}
 function sendChat(){const t=$('ci').value.trim();if(!t)return;send({t:'chat',to:+$('cto').value,text:t});$('ci').value=''}
 $('cx').onclick=sendChat;$('ci').onkeydown=e=>{if(e.key==='Enter')sendChat()};
 $('bc').onclick=()=>{$('chat').classList.toggle('on');if($('chat').classList.contains('on')){unread=0;$('bd').hidden=true}};
-/* voice chat (WebRTC, signalling through the table socket) */
+/* voice chat (WebRTC; signalling goes through the table socket) */
 const VC={on:false,en:false,pcs:{},stream:null},ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
 function pcFor(j){let pc=VC.pcs[j];if(pc)return pc;pc=new RTCPeerConnection({iceServers:ICE});VC.pcs[j]=pc;
   pc.onicecandidate=e=>{if(e.candidate)send({t:'rtc',to:j,d:{c:e.candidate}})};
@@ -195,54 +237,93 @@ function voiceStop(){VC.on=VC.en=false;if(VC.stream)VC.stream.getTracks().forEac
 $('bv').onclick=async()=>{if(VC.on){VC.on=false;VC.stream.getTracks().forEach(t=>t.stop());VC.stream=null;for(const pc of Object.values(VC.pcs))pc.getSenders().forEach(s=>s.replaceTrack(null).catch(()=>{}));$('bv').textContent='Voice off';$('bv').classList.remove('rec');return}
   try{VC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){return $('msg').textContent='Microphone blocked. Allow it in your browser settings to talk.'}
   VC.on=VC.en=true;$('bv').textContent='Mic on';$('bv').classList.add('rec');voiceSync();setTracks()};
-/* networking */
+/* networking: one reusable reconnecting socket for the table and for the lobby */
+function Sock(path,query,h){let ws,tries=0,last=Date.now(),dead=false,hb,to;
+  const self={send(m){if(ws&&ws.readyState==1){ws.send(JSON.stringify(m));return true}return false},get isOpen(){return !!ws&&ws.readyState==1},
+    close(){dead=true;clearInterval(hb);clearTimeout(to);try{ws&&ws.close()}catch(e){}},
+    wake(){if(dead)return;if(ws&&ws.readyState==1){try{ws.send('{"t":"ping"}')}catch(e){}last=Math.min(last,Date.now()-22000)}else{tries=0;clearTimeout(to);open()}}};
+  function open(){if(dead)return;
+    if(navigator.onLine===false){h.status('offline',tries);to=setTimeout(open,1500);return}
+    h.status(tries?'reconnecting':'connecting',tries);
+    let w;try{w=new WebSocket(wsBase()+path+'?'+query())}catch(e){tries++;to=setTimeout(open,1500);return}
+    ws=w;const t=setTimeout(()=>{try{w.close()}catch(e){}},9000);
+    w.onopen=()=>{clearTimeout(t);tries=0;last=Date.now();h.status('open',0)};
+    w.onmessage=e=>{last=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t=='pong')return;if(m.t=='err'&&m.fatal){self.close();h.fatal&&h.fatal(m.m);return}h.msg(m)};
+    w.onclose=()=>{clearTimeout(t);if(dead||w!==ws)return;tries++;h.status('reconnecting',tries);to=setTimeout(open,Math.min(400*2**Math.min(tries,4),6000))};
+    w.onerror=()=>{try{w.close()}catch(e){}}}
+  hb=setInterval(()=>{if(dead)return;if(ws&&ws.readyState==1){if(Date.now()-last>30000){ws.close();return}ws.send('{"t":"ping"}')}},10000);
+  open();return self}
 function setNet(t,showBtn){$('net').classList.toggle('on',!!t);$('nt').textContent=t||'';$('nb').style.display=showBtn?'':'none'}
+const netStatus=(s,t)=>s=='open'?setNet(''):s=='offline'?setNet('You are offline. Waiting for a connection…',true):setNet(s=='connecting'?'Connecting…':`Reconnecting… (try ${t})`,t>=2);
 function fatal(m){stopNet();modal('err',`<h2>Can’t join</h2><p>${m}</p><button class="pri" id="x">Back to menu</button>`,mm=>btn(mm,'x',goHome));ls.del('t29room')}
-function stopNet(){CGEN++;if(NET)NET.close();NET=null;if(TB){TB.stop();TB=null}setNet('')}
-function connect(code,create){
-  stopNet();const g=CGEN;CODE=code;MODE='online';let ws,tries=0,last=Date.now(),hb;
-  modal('conn',`<h2>Connecting…</h2><p>Opening table ${code.toUpperCase()}</p>`);setNet('Connecting…');
-  const open=()=>{if(g!==CGEN)return;
-    if(navigator.onLine===false){setNet('You are offline. Waiting for a connection… (offline solo play is on the menu)',true);setTimeout(open,1500);return}
-    setNet(tries?`Reconnecting… (try ${tries})`:'Connecting…',tries>=2);
-    try{ws=new WebSocket(`${location.protocol=='https:'?'wss:':'ws:'}//${location.host}/ws?room=${code}&pid=${encodeURIComponent(PID)}&n=${encodeURIComponent(NAME)}${create?'&c=1':''}`)}catch(e){tries++;return setTimeout(open,1500)}
-    let to=setTimeout(()=>{try{ws.close()}catch(e){}},9000),w=ws;
-    ws.onopen=()=>{clearTimeout(to);tries=0;last=Date.now();setNet('');ls.set('t29room',{code,ts:Date.now()})};
-    ws.onmessage=e=>{last=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t=='pong')return;if(m.t=='err'&&m.fatal){g===CGEN&&fatal(m.m);return}onMsg(m)};
-    ws.onclose=()=>{clearTimeout(to);if(g!==CGEN||w!==ws)return;tries++;setNet(`Reconnecting… (try ${tries})`,tries>=2);setTimeout(open,Math.min(400*2**Math.min(tries,4),6000))};
-    ws.onerror=()=>{try{ws.close()}catch(e){}}};
-  hb=setInterval(()=>{if(g!==CGEN){clearInterval(hb);return}if(ws&&ws.readyState==1){if(Date.now()-last>30000){ws.close();return}ws.send('{"t":"ping"}')}},10000);
-  NET={send:m=>{if(ws&&ws.readyState==1)ws.send(JSON.stringify(m))},close:()=>{clearInterval(hb);try{ws&&ws.close()}catch(e){}},wake:()=>{if(ws&&ws.readyState==1){ws.send('{"t":"ping"}');last=Math.min(last,Date.now()-22000)}else if(ws&&ws.readyState>1){tries=0;try{ws.close()}catch(e){}}}};
-  open()}
-const wake=()=>{if(MODE=='online'&&NET)NET.wake()};
+function stopNet(){if(NET)NET.close();NET=null;if(TB){TB.stop();TB=null}setNet('')}
+function connect(code,o){stopNet();CODE=code;MODE='online';
+  modal('conn',`<h2>Connecting…</h2><p>Opening table ${code.toUpperCase()}</p><button id="x">Cancel</button>`,m=>btn(m,'x',goHome));
+  NET=Sock('/ws',()=>`room=${code}&pid=${encodeURIComponent(PID)}&n=${encodeURIComponent(NAME)}${o.create?`&c=1&v=${o.v}&a=${o.a?1:0}`:''}${o.seat>=0?'&s='+o.seat:''}`,{msg:onMsg,status:(s,t)=>{netStatus(s,t);if(s=='open')ls.set('t29room',{code,ts:Date.now()})},fatal});}
+const wake=()=>{if(NET)NET.wake();if(LS)LS.wake()};
 addEventListener('online',wake);document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
-/* modes */
-function resetUi(){S=null;hand=[];okSet=new Set();curAsk='';lastEnd='';lastMsg='';clearTrick();$('act').innerHTML='';$('msg').textContent='';$('chat').classList.remove('on');$('cl').innerHTML='';$('bc').hidden=$('bv').hidden=true;voiceStop();render();hud()}
-function goHome(){if(MODE=='online')send({t:'leave'});stopNet();MODE='home';ls.del('t29room');resetUi();showHome()}
-function startSolo(cont){stopNet();MODE='solo';resetUi();const sv=cont&&ls.get('t29');if(!cont)ls.del('t29');
-  TB=T29.makeTable(m=>setTimeout(()=>onMsg(JSON.parse(JSON.stringify(m))),0),{solo:true,score:sv&&sv.score,dealer:sv&&sv.dealer});
-  const s=TB.claim('local',NAME||'You',true);TB.conn(s,true);TB.begin();NET={send:m=>TB&&TB.msgIn(0,m),close:()=>{}};closeModal()}
+/* global lobby socket: public tables + global chat */
+function lobbyOn(){if(LS||!wsBase())return;
+  LS=Sock('/lobby',()=>'pid='+encodeURIComponent(PID),{status:s=>{LSTAT=s;renderTables()},fatal:()=>{},msg:m=>{
+    if(m.t=='hello'){GCHAT=m.chat||[];TABLES=m.tables||[];ONL=m.online||0}
+    else if(m.t=='tables'){TABLES=m.list||[];ONL=m.online||ONL}
+    else if(m.t=='chat'){GCHAT.push(m);if(GCHAT.length>60)GCHAT.shift();if(MK=='home'&&m.n!==NAME)snd('chat')}
+    else if(m.t=='slow')$('msg').textContent='Slow down a little.';
+    renderTables();renderGChat()}})}
+function gsend(text){if(!LS||!LS.send({t:'chat',n:NAME||'Player',text}))$('msg').textContent='Global chat is offline.'}
+function renderTables(){const el=$('tl');if(!el)return;if($('on'))$('on').textContent=LS&&LSTAT=='open'?`${ONL} online`:LSTAT=='offline'?'offline':'connecting…';
+  el.innerHTML='';if(!LS){el.innerHTML='<p class="small">Online tables appear here when connected to a server.</p>';return}
+  if(!TABLES.length){el.innerHTML=`<p class="small">${LSTAT=='open'?'No public tables right now. Host one!':'Connecting to the lobby…'}</p>`;return}
+  for(const t of TABLES){const n=t.hu.filter(x=>x).length,full=n>=4,d=document.createElement('div');d.className='tb';
+    d.innerHTML=`<div><b></b><div class="small">${n}/4 players · ${t.ph=='lobby'?'waiting':'in game'}${t.approve?' · approval':''}${t.locked?' · locked':''}</div></div>`;
+    d.querySelector('b').textContent=`${t.host||'Player'}’s table`;
+    const b=document.createElement('button');b.textContent=t.locked?'Locked':full?'Full':'Join';b.className='pri';b.disabled=t.locked||full;b.onclick=()=>seatPicker(t);d.appendChild(b);el.appendChild(d)}}
+const CODE_RE=/(?:#|code[:\s]+)([a-z0-9]{4})\b/i;
+function renderGChat(){const el=$('gl');if(!el)return;const bottom=el.scrollTop+el.clientHeight>=el.scrollHeight-30;el.innerHTML='';
+  for(const m of GCHAT){const d=document.createElement('div'),b=document.createElement('b');b.textContent=clean(m.n)+': ';d.appendChild(b);d.appendChild(document.createTextNode(String(m.text||'')));
+    const c=CODE_RE.exec(m.text||'');if(c){const j=document.createElement('button');j.textContent='Join '+c[1].toUpperCase();j.onclick=()=>joinCode(c[1].toLowerCase());d.appendChild(j)}el.appendChild(d)}
+  if(bottom)el.scrollTop=1e9}
+/* choosing a table and a seat */
+function seatPicker(t){const sb=i=>`<button class="seatb" data-s="${i}" ${t.hu[i]?'disabled':''}>${t.names[i]} · ${t.hu[i]?'taken':'computer — sit here'}</button>`;
+  modal('seat',`<h2></h2><p>Pick a seat. You play with the player opposite you (same team).</p><div class="teams"><div><b>Team 1</b>${sb(0)}${sb(2)}</div><div><b>Team 2</b>${sb(1)}${sb(3)}</div></div><div class="row"><button class="pri" id="any">Any free seat</button><button id="bk">Back</button></div>${t.approve?'<p class="small">The host approves new players.</p>':''}`,m=>{
+    m.querySelector('h2').textContent=`${t.host||'Player'}’s table`;on(m,'.seatb',b=>connect(t.code,{seat:+b.dataset.s}));btn(m,'any',()=>connect(t.code,{seat:-1}));btn(m,'bk',showHome)})}
+function joinCode(c){const t=TABLES.find(x=>x.code===c);if(t&&!t.locked)seatPicker(t);else connect(c,{seat:-1})}
+function hostDialog(){modal('host',`<h2>Host a table</h2><label class="opt"><input type="checkbox" id="o1" checked>Show in the public table list</label><label class="opt"><input type="checkbox" id="o2">I approve each player who asks to join</label><p class="small">Private tables are code-only. You can change these in the table lobby, lock the table, or remove players.</p><div class="row"><button class="pri" id="mk">Create table</button><button id="bk">Back</button></div>`,m=>{
+    btn(m,'mk',()=>{const c=Array.from({length:4},()=>CH[Math.random()*CH.length|0]).join('');resetUi();connect(c,{create:1,v:m.querySelector('#o1').checked?'public':'private',a:m.querySelector('#o2').checked,seat:-1})});btn(m,'bk',showHome)})}
 const CH='abcdefghjkmnpqrstuvwxyz23456789';
-function hostOnline(){const c=Array.from({length:4},()=>CH[Math.random()*CH.length|0]).join('');resetUi();connect(c,true)}
-function joinOnline(c){resetUi();connect(c,false)}
+/* modes */
+function resetUi(){S=null;hand=[];okSet=new Set();curAsk='';lastEnd='';lastMsg='';handKey=fanKey='';REQS=[];clearTrick();$('act').innerHTML='';$('msg').textContent='';$('chat').classList.remove('on');$('cl').innerHTML='';$('bc').hidden=$('bv').hidden=$('bq').hidden=true;voiceStop();render();hud()}
+function goHome(){if(MODE=='online')send({t:'leave'});stopNet();MODE='home';ls.del('t29room');resetUi();showHome()}
+function failScreen(){if(S)return;stopNet();modal('err','<h2>Something went wrong</h2><p>The game did not start. Reload the page or go back to the menu.</p><div class="row"><button class="pri" id="rl">Reload</button><button id="bk">Menu</button></div>',m=>{btn(m,'rl',()=>location.reload());btn(m,'bk',goHome)})}
+function startSolo(cont){stopNet();MODE='solo';resetUi();const sv=cont&&ls.get('t29');if(!cont)ls.del('t29');
+  TB=T29.makeTable((i,m)=>setTimeout(()=>onMsg(JSON.parse(JSON.stringify(m))),0),{solo:true,score:sv?sv.score:undefined,dealer:sv?sv.dealer:undefined});
+  const s=TB.claim('local',NAME||'You',true);TB.conn(s,true);TB.begin();NET={send:m=>TB&&TB.msgIn(0,m),close:()=>{},wake:()=>{}};closeModal();
+  clearTimeout(WD);WD=setTimeout(failScreen,5000)}
+addEventListener('error',()=>{if(!S&&MODE!='home')failScreen()});
 /* home */
 const RULES=`<h2>How it works</h2><p>Partners sit opposite. Cards rank J, 9, A, 10, K, Q, 8, 7. Points: J 3, 9 2, A 1, 10 1 (dots on cards). Last trick +1, 29 in all.</p><p>Bid 16–28 on your first four cards. The winner picks a secret trump, then the rest are dealt. Follow suit if you can. If you can’t, reveal trump and play one if you hold it. Trump wins once revealed.</p><p>The bidding side must reach its bid: made = +1, failed = −1. First to 6 wins.</p><button class="pri" id="x">Got it</button>`;
-function showHome(){const sv=ls.get('t29'),rj=ls.get('t29room'),qp=new URLSearchParams(location.search).get('t')||'';
-  modal('home',`<h2>Twenty-Nine</h2><p>Secret trump, partners across the table. Plays offline or online.</p><div class="row"><input id="pn" maxlength="12" placeholder="Your name" aria-label="Your name"></div>
-  <p class="small">Solo (works offline)</p><div class="row"><button class="pri" id="nw">New game</button><button id="ct2" ${sv?'':'disabled'}>Continue${sv?` (${sv.score[0]}:${sv.score[1]})`:''}</button></div>
-  <p class="small">With friends (needs internet)</p><div class="row"><button id="ho">Host a table</button></div><div class="row"><input id="jc" maxlength="4" placeholder="Code" size="5" aria-label="Table code"><button id="jn">Join</button></div>
-  ${rj&&Date.now()-rj.ts<72e5?`<div class="row"><button id="rj">Rejoin table ${rj.code.toUpperCase()}</button></div>`:''}<div class="row"><button id="rl2">Rules</button></div>`,m=>{
-    const pn=m.querySelector('#pn'),jc=m.querySelector('#jc');pn.value=NAME;jc.value=qp.toUpperCase().slice(0,4);
-    const nm=()=>{NAME=clean(pn.value.trim()?pn.value:'');if(!pn.value.trim())NAME='';ls.set('t29n',NAME)};
-    btn(m,'nw',()=>{nm();startSolo(false)});btn(m,'ct2',()=>{nm();startSolo(true)});btn(m,'ho',()=>{nm();hostOnline()});
-    btn(m,'jn',()=>{nm();const c=jc.value.toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length==4)joinOnline(c);else jc.focus()});
-    btn(m,'rj',()=>{nm();joinOnline(rj.code)});btn(m,'rl2',()=>modal('info',RULES,mm=>btn(mm,'x',showHome)))})}
+function showHome(){const sv=ls.get('t29'),rj=ls.get('t29room'),qp=new URLSearchParams(location.search).get('t')||'';lobbyOn();
+  modal('home',`<h2>Twenty-Nine</h2><p class="small">Secret trump · partners across the table · plays offline or online</p><div class="row"><input id="pn" maxlength="12" placeholder="Your name" aria-label="Your name"></div>
+  <div class="sec"><b>Solo</b> <span class="small">works offline</span><div class="row"><button class="pri" id="nw">New game</button><button id="ct2" ${sv?'':'disabled'}>Continue${sv?` (${sv.score[0]}:${sv.score[1]})`:''}</button></div></div>
+  <div class="sec"><b>Online tables</b> <span class="small" id="on"></span>${WEB?'':'<div class="row"><input id="sv" placeholder="your-server.workers.dev" aria-label="Server address"></div>'}<div class="tl" id="tl"></div>
+  <div class="row"><button id="ho">Host a table</button><input id="jc" maxlength="4" placeholder="Code" size="5" aria-label="Table code"><button id="jn">Join</button></div>${rj&&Date.now()-rj.ts<72e5?`<div class="row"><button id="rj">Rejoin table ${rj.code.toUpperCase()}</button></div>`:''}</div>
+  <div class="sec"><b>Global chat</b> <span class="small">share table codes here (write #CODE)</span><div class="gl" id="gl"></div><div class="cin"><input id="gi" maxlength="200" placeholder="Say hi or post a code" aria-label="Global chat message"><button id="gx" class="pri">Send</button></div></div>
+  <div class="row"><button id="rl2">Rules</button></div>`,m=>{
+    const pn=m.querySelector('#pn'),jc=m.querySelector('#jc'),sv2=m.querySelector('#sv');pn.value=NAME;jc.value=qp.toUpperCase().slice(0,4);if(sv2)sv2.value=(ls.get('t29host')||'').replace(/^wss?:\/\//,'');
+    const nm=()=>{NAME=pn.value.trim()?clean(pn.value):'';ls.set('t29n',NAME);if(sv2){const v=sv2.value.trim().replace(/^(https?|wss?):\/\//,'').replace(/\/.*$/,'');const nw=v?'wss://'+v:'';if(nw!==(ls.get('t29host')||'')){ls.set('t29host',nw);if(LS){LS.close();LS=null}lobbyOn()}}};
+    const need=()=>{nm();if(WEB||wsBase())return false;modal('info','<h2>Server needed</h2><p>Online tables need a game server. Type its address in the box on the menu (for example twenty-nine.you.workers.dev).</p><button class="pri" id="x">OK</button>',mm=>btn(mm,'x',showHome));return true};
+    btn(m,'nw',()=>{nm();startSolo(false)});btn(m,'ct2',()=>{nm();startSolo(true)});
+    btn(m,'ho',()=>{if(!need())hostDialog()});
+    btn(m,'jn',()=>{if(need())return;const c=jc.value.toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length==4)joinCode(c);else jc.focus()});
+    btn(m,'rj',()=>{if(!need())connect(rj.code,{seat:-1})});
+    const gs=()=>{const t=m.querySelector('#gi').value.trim();if(!t)return;nm();gsend(t);m.querySelector('#gi').value=''};btn(m,'gx',gs);m.querySelector('#gi').onkeydown=e=>{if(e.key==='Enter')gs()};
+    btn(m,'rl2',()=>modal('info',RULES,mm=>btn(mm,'x',showHome)));renderTables();renderGChat()})}
 $('nb').onclick=()=>goHome();
 $('bh').onclick=()=>{if(MK)return;modal('info',`<h2>Leave this game?</h2><p>${MODE=='online'?'You will give up your seat.':'The current hand will be lost.'}</p><div class="row"><button class="pri" id="y">Go home</button><button id="n">Stay</button></div>`,m=>{btn(m,'y',goHome);btn(m,'n',()=>closeModal('info'))})};
 $('br').onclick=replay;
 $('bm').onclick=()=>{MUTE=!MUTE;$('bm').textContent=MUTE?'Sound off':'Sound on';if(!MUTE)snd('bid')};
 $('bl').onclick=()=>{if(!MK||MK=='info')modal('info',RULES,m=>btn(m,'x',()=>closeModal('info')))};
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&WEB)navigator.serviceWorker.register('sw.js').catch(()=>{});
 resetUi();showHome();
 </script>
 </body>
