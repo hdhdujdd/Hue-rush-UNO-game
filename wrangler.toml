@@ -2,10 +2,13 @@ name = "hue-rush"
 main = "src/worker.js"
 compatibility_date = "2025-01-01"
 
+# Static game files (index.html, engine.js, sw.js, manifest, icon)
 [assets]
 directory = "./public"
 binding = "ASSETS"
 
+# One Room per table code + one Lobby (public table list and global chat).
+# Free plan needs SQLite-backed classes (new_sqlite_classes).
 [[durable_objects.bindings]]
 name = "ROOM"
 class_name = "Room"
